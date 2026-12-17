@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Para Victoria</title>
+<meta name="claude:search" content="Una flor en 3D que se construye sola al abrir la página, formada por la frase «te amo Victoria» escrita en 100 idiomas. Pétalos rojos, tallo verde, fondo negro y palabras semitransparentes con brillo. Al terminar aparece «Te amo Vicky» en grande. Se puede girar arrastrando. Es un regalo romántico, parecido a una animación de partículas de texto.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,600&family=Great+Vibes&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+#stage{position:fixed;inset:0;z-index:1;touch-action:none;cursor:grab}
+#rain{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#stage:active{cursor:grabbing}
+#love{z-index:2;position:fixed;left:0;right:0;bottom:calc(3vh + env(safe-area-inset-bottom,0px));text-align:center;font-family:'Great Vibes',cursive,serif;font-size:clamp(3.6rem,14vw,9.5rem);line-height:1.05;color:#ff2d4f;text-shadow:0 0 14px rgba(255,40,80,.85),0 0 60px rgba(255,0,50,.55);opacity:0;transform:scale(.8);transition:opacity 2.6s ease,transform 2.6s ease;pointer-events:none}
+#love.show{opacity:1;transform:scale(1)}
+#hint{z-index:2;position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:0;right:0;text-align:center;font:italic 600 1rem 'Cormorant Garamond',Georgia,serif;color:rgba(255,255,255,.4);opacity:0;transition:opacity 2s;pointer-events:none}
+#hint.show{opacity:1}
+#love.show.away{opacity:0;transform:scale(.92);transition-duration:.7s}
+#reset{z-index:3;position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));padding:.55rem 1rem;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.55);color:#fff;font:italic 600 1.05rem 'Cormorant Garamond',Georgia,serif;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .4s}
+#reset.show{opacity:1;pointer-events:auto}
+#reset:focus-visible{outline:2px solid #ff2d4f;outline-offset:2px}
+</style>
+</head>
+<body>
+<canvas id="rain"></canvas>
+<div id="stage"></div>
+<div id="love">Te amo Vicky</div>
+<div id="hint">arrastra para girar · pellizca o usa la rueda para acercarte · doble toque para ir a un punto</div>
+<button id="reset">Ver toda la rosa</button>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const PH=["Te amo","I love you","Je t’aime","Ti amo","Eu te amo","Ich liebe dich","Ik hou van je","Jag älskar dig","Jeg elsker deg","Jeg elsker dig","Rakastan sinua","Ég elska þig","Kocham cię","Miluji tě","Ľúbim ťa","Szeretlek","Te iubesc","Обичам те","Я люблю тебя","Я тебе кохаю","Σ’ αγαπώ","Seni seviyorum","Volim te","Волим те","Ljubim te","Aš tave myliu","Es tevi mīlu","Ma armastan sind","Të dua","Те сакам","Я цябе кахаю","T’estimo","Quérote","Maite zaitut","Tá grá agam duit","Dw i’n dy garu di","Da garout a ran","Inħobbok","Amo te","Mi amas vin","Ech hunn dech gär","Ti tengu caru","T’aimi","Ek is lief vir jou","Nakupenda","Ngiyakuthanda","Ndiyakuthanda","Mo nifẹ rẹ","A hụrụ m gị n’anya","Ina son ka","እወድሻለሁ","Waan ku jeclahay","Tia anao aho","Ndinokuda","أحبك","אני אוהב אותך","دوستت دارم","مجھے تم سے محبت ہے","मैं तुमसे प्यार करता हूँ","আমি তোমাকে ভালোবাসি","ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ","હું તને પ્રેમ કરું છું","मी तुझ्यावर प्रेम करतो","நான் உன்னை காதலிக்கிறேன்","నేను నిన్ను ప్రేమిస్తున్నాను","ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ","ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു","මම ඔබට ආදරෙයි","म तिमीलाई माया गर्छु","ฉันรักเธอ","Anh yêu em","ខ្ញុំស្រលាញ់អ្នក","ຂ້ອຍຮັກເຈົ້າ","မင်းကို ချစ်တယ်","Aku cinta kamu","Saya cintakan awak","Mahal kita","愛してる","我爱你","我愛你","사랑해","Би чамд хайртай","Мен сені сүйемін","Men seni sevaman","Мен сени сүйөм","Ман туро дўст медорам","Səni sevirəm","მიყვარხარ","Ես քեզ սիրում եմ","زه ستا سره مینه کوم","Ez ji te hez dikim","ངས་ཁྱོད་ལ་དགའ་པོ་ཡོད།","Aloha au iā ʻoe","Aroha ana ahau ki a koe","Ou te alofa ia te oe","ʻOku ou ʻofa ʻia koe","Au domoni iko","Mwen renmen w","Munakuyki","Rohayhu","Nimitztlazohtla"];
+const TXT=PH.map(p=>p+" Victoria");
+
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const ease=p=>1-Math.pow(1-p,3);
+
+function makeTex(text){
+  const c=document.createElement('canvas');c.width=640;c.height=110;
+  const x=c.getContext('2d');
+  let s=58;
+  do{x.font='italic 600 '+s+'px "Cormorant Garamond","Noto Sans","Noto Sans Display",Georgia,serif';s-=2;}while(x.measureText(text).width>600&&s>20);
+  x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';
+  x.fillText(text,320,58);
+  const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;
+}
+
+async function start(){
+  try{await Promise.race([document.fonts.load('italic 600 48px "Cormorant Garamond"'),new Promise(r=>setTimeout(r,1500))]);}catch(e){}
+
+  const stage=document.getElementById('stage');
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.setClearColor(0x000000,0);
+  stage.appendChild(renderer.domElement);
+  const scene=new THREE.Scene();
+  const cam=new THREE.PerspectiveCamera(50,1,0.1,100);
+  const group=new THREE.Group();scene.add(group);
+
+  function resize(){
+    const w=innerWidth,h=innerHeight;
+    renderer.setSize(w,h);cam.aspect=w/h;
+    baseD=Math.max(10.5,6.6/(0.933*cam.aspect));
+    if(!ready){dist=baseD;ready=true;}
+    updateCam();
+  }
+  let baseD=10,dist=10,ready=false,yaw=0,pitch=0.12;
+  const tgt=new THREE.Vector3(0,0.2,0);
+  function updateCam(){
+    const cp=Math.cos(pitch);
+    cam.position.set(tgt.x+dist*cp*Math.sin(yaw),tgt.y+dist*Math.sin(pitch),tgt.z+dist*cp*Math.cos(yaw));
+    cam.lookAt(tgt);cam.updateProjectionMatrix();
+  }
+  addEventListener('resize',resize);resize();
+
+  const tex=TXT.map(makeTex);
+  const order=TXT.map((_,i)=>i).sort(()=>Math.random()-0.5);
+  let wi=0;
+  const items=[];
+  const headY=2.2, C=new THREE.Vector3(0,headY,0);
+
+  function add(target,color,sw,delay){
+    const i=order[wi++%order.length];
+    const op=Math.random()<0.2?rnd(0.6,0.75):rnd(0.88,1);
+    const mat=new THREE.SpriteMaterial({map:tex[i],color,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
+    const sp=new THREE.Sprite(mat);
+    sp.scale.set(sw,sw*110/640,1);sp.visible=false;
+    group.add(sp);
+    const start=target.clone().add(new THREE.Vector3(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize().multiplyScalar(rnd(2.5,5)));
+    items.push({sp,mat,target,start,delay,dur:rnd(1.4,2.2),op,sw,ph:rnd(0,6.28)});
+  }
+
+  const stemH=c=>new THREE.Color().setHSL(rnd(0.3,0.36),0.85,rnd(0.36,0.52));
+  const petalC=()=>new THREE.Color().setHSL((1+rnd(-0.012,0.012))%1,1,rnd(0.4,0.58));
+
+  // Tallo
+  const N=100, y0=-3.5;
+  for(let k=0;k<N;k++){
+    const t=k/(N-1), y=y0+(headY-y0)*t;
+    const x=0.32*Math.sin(t*Math.PI*1.1), a=rnd(0,6.28), r=rnd(0.03,0.15);
+    add(new THREE.Vector3(x+Math.cos(a)*r,y,Math.sin(a)*r),stemH(),0.62,t*4.2+rnd(0,.3));
+  }
+  // Hojas
+  [[-1.9,0.5,1],[-0.9,3.6,-1]].forEach(([by,az,sd])=>{
+    const bx=0.32*Math.sin(((by-y0)/(headY-y0))*Math.PI*1.1);
+    const dir=new THREE.Vector3(Math.cos(az),0,Math.sin(az));
+    const side=new THREE.Vector3(-dir.z,0,dir.x);
+    const L=1.5;
+    for(let r=0;r<7;r++){
+      const u=(r+1)/7, w=Math.sin(Math.PI*clamp(0.2+0.8*u))*0.32;
+      for(let c=-1;c<=1;c++){
+        if(Math.abs(c)>0&&r>5)continue;
+        const p=new THREE.Vector3(bx,by,0).addScaledVector(dir,u*L).addScaledVector(side,c*w);
+        p.y+=Math.sin(u*Math.PI*0.9)*0.35-u*u*0.35+rnd(-.03,.03);
+        add(p,stemH(),0.52,2.4+u*1.6+rnd(0,.4));
+      }
+    }
+  });
+  // Pétalos (de adentro hacia afuera)
+  // Cada capa es un perfil (radio, altura) con curva de Bézier: capullo cerrado al centro, pétalos que se abren hacia afuera
+  const layers=[
+    {n:3,p0:[0.08,0.2],p1:[0.3,0.6],p2:[0.06,1.05],w:1.3,rows:3,cols:2,d:4.8},
+    {n:3,p0:[0.12,0.1],p1:[0.5,0.6],p2:[0.15,1.0],w:1.3,rows:4,cols:2,d:5.5},
+    {n:4,p0:[0.2,0.0],p1:[0.75,0.6],p2:[0.3,1.0],w:1.25,rows:4,cols:2,d:6.2},
+    {n:5,p0:[0.3,-0.1],p1:[1.0,0.5],p2:[0.55,1.05],w:1.2,rows:5,cols:4,d:6.9},
+    {n:6,p0:[0.4,-0.2],p1:[1.3,0.45],p2:[0.95,0.9],w:1.15,rows:7,cols:4,d:7.7},
+    {n:7,p0:[0.5,-0.3],p1:[1.65,0.3],p2:[1.5,0.55],w:1.1,rows:8,cols:4,d:8.6},
+    {n:8,p0:[0.5,-0.4],p1:[1.9,0.1],p2:[1.9,0.0],w:1.05,rows:8,cols:4,d:9.5}
+  ];
+  layers.forEach((L,li)=>{
+    for(let i=0;i<L.n;i++){
+      const phi=(i/L.n)*Math.PI*2+li*2.4;
+      const hw=(Math.PI/L.n)*L.w;
+      for(let r=0;r<L.rows;r++){
+        const u=(r+0.6)/L.rows;
+        const m=1-u,pr=m*m*L.p0[0]+2*m*u*L.p1[0]+u*u*L.p2[0],py=m*m*L.p0[1]+2*m*u*L.p1[1]+u*u*L.p2[1];
+        const cols=r===L.rows-1?1:L.cols;
+        const shape=Math.sin(Math.PI*clamp(0.3+0.7*u));
+        for(let c=0;c<cols;c++){
+          const v=cols===1?0:(c/(cols-1)*2-1)*0.7;
+          const ph=phi+v*hw*shape+rnd(-.03,.03);
+          const p=new THREE.Vector3(pr*Math.cos(ph),py,pr*Math.sin(ph)).add(C);
+          add(p,petalC(),0.4+li*0.04,L.d+u*1.4+i*0.12+rnd(0,.4));
+        }
+      }
+    }
+  });
+  // Centro
+  for(let k=0;k<10;k++){
+    const a=k/10*6.28+0.3,r=0.55+(k%2)*0.35;
+    add(new THREE.Vector3(Math.cos(a)*r,headY-0.45-(k%2)*0.2,Math.sin(a)*r),stemH(),0.5,4.3+k*0.1);
+  }
+
+  const maxEnd=Math.max(...items.map(i=>i.delay+i.dur))+0.4;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const speed=reduce?3:1;
+
+  // Arrastrar para girar
+  const loveEl=document.getElementById('love'),resetBtn=document.getElementById('reset');
+  let drag=false,pinch=0,goal=null;
+  const ptrs=new Map(),ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),sprites=items.map(i=>i.sp);
+  const clampT=()=>{tgt.x=clamp(tgt.x,-3.5,3.5);tgt.y=clamp(tgt.y,-4,4.5);tgt.z=clamp(tgt.z,-3.5,3.5);};
+  const mid=()=>{const v=[...ptrs.values()];return{x:(v[0].x+v[1].x)/2,y:(v[0].y+v[1].y)/2,d:Math.hypot(v[0].x-v[1].x,v[0].y-v[1].y)};};
+  function pointAt(cx,cy){
+    ndc.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(ndc,cam);
+    const hit=ray.intersectObjects(sprites.filter(s=>s.visible&&s.material.opacity>0.2),false)[0];
+    if(hit)return hit.point.clone();
+    const pl=new THREE.Plane().setFromNormalAndCoplanarPoint(cam.getWorldDirection(new THREE.Vector3()),tgt);
+    return ray.ray.intersectPlane(pl,new THREE.Vector3())||tgt.clone();
+  }
+  function zoomAt(cx,cy,f){
+    const nd=clamp(dist*f,0.7,baseD*1.3),k=1-nd/dist;
+    tgt.addScaledVector(pointAt(cx,cy).sub(tgt),k);dist=nd;clampT();
+  }
+  function pan(dx,dy){
+    const s=2*dist*Math.tan(0.4363)/innerHeight;
+    const r=new THREE.Vector3().setFromMatrixColumn(cam.matrix,0),u=new THREE.Vector3().setFromMatrixColumn(cam.matrix,1);
+    tgt.addScaledVector(r,-dx*s).addScaledVector(u,dy*s);clampT();
+  }
+  stage.addEventListener('pointerdown',e=>{goal=null;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY,b:e.button});stage.setPointerCapture(e.pointerId);drag=true;if(ptrs.size===2)pinch=mid().d;});
+  stage.addEventListener('pointermove',e=>{
+    const p=ptrs.get(e.pointerId);if(!p)return;
+    const dx=e.clientX-p.x,dy=e.clientY-p.y;
+    if(ptrs.size===2){const m0=mid();p.x=e.clientX;p.y=e.clientY;const m=mid();pan(m.x-m0.x,m.y-m0.y);if(pinch)zoomAt(m.x,m.y,pinch/m.d);pinch=m.d;return;}
+    if(p.b===2||e.shiftKey)pan(dx,dy);
+    else{yaw-=dx*0.008;pitch=clamp(pitch+dy*0.006,-1.2,1.3);}
+    p.x=e.clientX;p.y=e.clientY;
+  });
+  const up=e=>{ptrs.delete(e.pointerId);pinch=0;if(!ptrs.size)drag=false;};
+  stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+  stage.addEventListener('contextmenu',e=>e.preventDefault());
+  stage.addEventListener('wheel',e=>{e.preventDefault();goal=null;zoomAt(e.clientX,e.clientY,Math.exp(e.deltaY*0.0015));},{passive:false});
+  stage.addEventListener('dblclick',e=>{goal=null;zoomAt(e.clientX,e.clientY,0.45);});
+  resetBtn.addEventListener('click',()=>{goal={d:baseD,t:new THREE.Vector3(0,0.2,0)};});
+
+  // Lluvia de corazones con "Te amo" detrás de la rosa
+  const rc=document.getElementById('rain'),rx=rc.getContext('2d');
+  const hearts=[];let rf=0,rlast=performance.now(),rspawn=0;
+  function rsize(){const r=Math.min(devicePixelRatio,2);rc.width=innerWidth*r;rc.height=innerHeight*r;rx.setTransform(r,0,0,r,0,0);}
+  rsize();addEventListener('resize',rsize);
+  function heartPath(c,s){c.beginPath();c.moveTo(0,s*0.9);c.bezierCurveTo(-s*1.2,s*0.1,-s*0.9,-s*0.8,0,-s*0.35);c.bezierCurveTo(s*0.9,-s*0.8,s*1.2,s*0.1,0,s*0.9);c.closePath();}
+  function rainStep(on){
+    const now=performance.now(),dt=Math.min(0.05,(now-rlast)/1000);rlast=now;
+    rf+=((on?1:0)-rf)*Math.min(1,dt*3);
+    const W=innerWidth,H=innerHeight;
+    rx.clearRect(0,0,W,H);
+    if(!on&&rf<0.02){hearts.length=0;return;}
+    if(on&&hearts.length<70){
+      rspawn+=dt*4;
+      while(rspawn>=1){rspawn--;const z=rnd(0.5,1);hearts.push({x:rnd(0,W),y:-40,s:rnd(17,30)*z,vy:rnd(45,95)*z,a:rnd(8,26),sp:rnd(0.6,1.6),ph:rnd(0,6.28),rot:rnd(0.15,0.4),al:rnd(0.55,1)*(0.5+0.5*z),age:0});}
+    }
+    for(let i=hearts.length-1;i>=0;i--){
+      const h=hearts[i];h.y+=h.vy*dt;h.age+=dt;
+      if(h.y>H+40){hearts.splice(i,1);continue;}
+      const w=Math.sin(h.age*h.sp+h.ph),al=h.al*rf*clamp(h.y/80);
+      rx.save();rx.translate(h.x+w*h.a,h.y);rx.rotate(w*h.rot);
+      heartPath(rx,h.s);
+      rx.fillStyle='rgba(190,0,40,'+(al*0.35)+')';rx.fill();
+      rx.strokeStyle='rgba(255,70,100,'+(al*0.85)+')';rx.lineWidth=1.2;rx.stroke();
+      rx.font='italic 600 '+(h.s*0.55)+'px "Cormorant Garamond",Georgia,serif';
+      rx.textAlign='center';rx.textBaseline='middle';
+      rx.fillStyle='rgba(255,225,230,'+al+')';rx.fillText('Te amo',0,-h.s*0.05);
+      rx.restore();
+    }
+  }
+  const clock=new THREE.Clock();let done=false,doneT=0;
+  function loop(){
+    requestAnimationFrame(loop);
+    const t=clock.getElapsedTime()*speed;
+    for(const it of items){
+      const p=clamp((t-it.delay)/it.dur);
+      if(p<=0)continue;
+      const e=ease(p);
+      it.sp.visible=true;
+      it.sp.position.lerpVectors(it.start,it.target,e);
+      const s=0.4+0.6*e;
+      it.sp.scale.set(it.sw*s,it.sw*s*110/640,1);
+      it.mat.opacity=it.op*clamp(p*2.5)*(p>=1?0.93+0.07*Math.sin(t*1.4+it.ph):1);
+    }
+    if(!done&&t>maxEnd){
+      done=true;doneT=t;
+      document.getElementById('love').classList.add('show');
+      setTimeout(()=>document.getElementById('hint').classList.add('show'),2500);
+    }
+    if(goal){dist+=(goal.d-dist)*0.08;tgt.lerp(goal.t,0.08);pitch+=(0.12-pitch)*0.08;if(Math.abs(goal.d-dist)<0.02)goal=null;}
+    else if(!drag&&!reduce&&dist>7)yaw+=0.0035;
+    updateCam();
+    loveEl.classList.toggle('away',dist<7);
+    rainStep(done&&dist>=7);
+    resetBtn.classList.toggle('show',dist<baseD*0.9);
+    renderer.render(scene,cam);
+  }
+  loop();
+}
+start();
+</script>
+</body>
+</html>
